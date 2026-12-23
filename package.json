@@ -1,0 +1,20 @@
+{
+  "name": "tradingview-hyperliquid-webhook",
+  "version": "1.0.0",
+  "description": "Self-hosted Cloudflare Worker translating TradingView webhook JSON alerts into Hyperliquid Core + HIP-3 orders using a limited API Agent Key with holiday oracle-freeze guards.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/index.mjs"
+  },
+  "dependencies": {
+    "@msgpack/msgpack": "^3.1.2",
+    "@noble/curves": "^1.8.1",
+    "@noble/hashes": "^1.7.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

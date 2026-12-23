@@ -1,0 +1,27 @@
+name = "tradingview-hyperliquid-webhook"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+# "mainnet" or "testnet"
+HL_NETWORK = "mainnet"
+# Optional: enforce TradingView's 4 official IPv4 egress IPs ("true" recommended in production)
+STRICT_TV_IPS = "true"
+# Block opening orders on HIP-3 equity/commodity markets during major holiday external-feed pauses
+ORACLE_FREEZE_BLOCK = "true"
+# Hard per-order notional cap in USD (prevents runaway alert bugs)
+MAX_NOTIONAL_USD = "5000"
+# Hard per-isolate orders-per-hour cap
+MAX_ORDERS_PER_HOUR = "30"
+# Set "true" to only permit reduce-only closing orders
+REDUCE_ONLY_MODE = "false"
+# Comma-separated allowed Hyperliquid coin symbols (empty = allow all resolved coins)
+COIN_WHITELIST = ""
+# Optional builder attribution (leave empty for pure 0 bps self-hosted operation)
+BUILDER_ADDRESS = ""
+BUILDER_BPS = "0"
+
+# Configure these via `wrangler secret put` (NEVER commit secrets here!):
+#   wrangler secret put WEBHOOK_TOKEN         # random 32+ char string matched against URL path /webhook/<token>
+#   wrangler secret put HL_AGENT_PRIVATE_KEY  # LIMITED Hyperliquid API Agent Key ONLY (NEVER main wallet key!)
+#   wrangler secret put HL_MAIN_WALLET        # Optional: 0x main wallet address to enforce extraAgents verification

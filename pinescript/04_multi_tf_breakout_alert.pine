@@ -1,0 +1,48 @@
+// @version=6
+strategy("Multi-TF Donchian Breakout", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.02)
+
+// Educational Donchian channel breakout with higher-timeframe trend filter
+// and bar cooldown gate to limit repeated webhook alerts.
+
+coinSymbol   = input.string("xyz:XYZ100", "Order Symbol")
+notionalUsd  = input.float(300.0, "Order Notional (USD)", minval=10.0)
+channelLen   = input.int(20, "Donchian Length", minval=5)
+htfTf        = input.timeframe("240", "Higher Timeframe Filter")
+htfEmaLen    = input.int(50, "HTF EMA Length", minval=10)
+cooldownBars = input.int(6, "Alert Cooldown (Bars)", minval=1)
+
+upperCh = ta.highest(high[1], channelLen)
+lowerCh = ta.lowest(low[1], channelLen)
+htfEma  = request.security(syminfo.tickerid, htfTf, ta.ema(close, htfEmaLen), lookahead=barmerge.lookahead_off)
+
+var int lastAlertBar = -1000
+ready = (bar_index - lastAlertBar) >= cooldownBars
+
+longEntry  = ready and close > upperCh and close > htfEma
+shortEntry = ready and close < lowerCh and close < htfEma
+
+plot(upperCh, "Upper Channel", color=color.new(color.teal, 30))
+plot(lowerCh, "Lower Channel", color=color.new(color.red, 30))
+plot(htfEma,  "HTF EMA",       color=color.new(color.yellow, 20), linewidth=2)
+
+if longEntry
+    lastAlertBar := bar_index
+    strategy.entry("Long", strategy.long)
+    msg = '{"coin":"' + coinSymbol + '","side":"buy","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Ioc","reduce_only":false}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+if shortEntry
+    lastAlertBar := bar_index
+    strategy.entry("Short", strategy.short)
+    msg = '{"coin":"' + coinSymbol + '","side":"sell","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Ioc","reduce_only":false}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+if strategy.position_size > 0 and close < ta.lowest(low[1], math.max(2, channelLen / 2))
+    strategy.close("Long")
+    msg = '{"coin":"' + coinSymbol + '","side":"sell","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Ioc","reduce_only":true}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+if strategy.position_size < 0 and close > ta.highest(high[1], math.max(2, channelLen / 2))
+    strategy.close("Short")
+    msg = '{"coin":"' + coinSymbol + '","side":"buy","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Ioc","reduce_only":true}'
+    alert(msg, alert.freq_once_per_bar_close)

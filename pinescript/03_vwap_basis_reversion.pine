@@ -1,0 +1,43 @@
+// @version=6
+indicator("VWAP Z-Score Mean Reversion", overlay=true)
+
+// Educational intraday VWAP z-score reversion model.
+// Emits post-only limit JSON payloads anchored to current bar close.
+
+coinSymbol  = input.string("ETH", "Order Symbol")
+notionalUsd = input.float(250.0, "Order Notional (USD)", minval=10.0)
+lookback    = input.int(40, "StdDev Lookback", minval=10)
+entryZ      = input.float(2.0, "Entry Z-Score", minval=1.0, step=0.1)
+exitZ       = input.float(0.25, "Exit Z-Score", minval=0.0, step=0.05)
+
+vwapVal = ta.vwap(hlc3)
+dev     = ta.stdev(close - vwapVal, lookback)
+zScore  = dev > 0 ? (close - vwapVal) / dev : 0.0
+
+plot(vwapVal, "VWAP", color=color.blue, linewidth=2)
+plot(vwapVal + dev * entryZ, "Upper Z Band", color=color.new(color.red, 45))
+plot(vwapVal - dev * entryZ, "Lower Z Band", color=color.new(color.teal, 45))
+
+buySig   = ta.crossover(zScore, -entryZ)
+sellSig  = ta.crossunder(zScore, entryZ)
+flatLong = ta.crossover(zScore, -exitZ)
+flatShrt = ta.crossunder(zScore, exitZ)
+
+if buySig
+    msg = '{"coin":"' + coinSymbol + '","side":"buy","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Alo","reduce_only":false}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+if sellSig
+    msg = '{"coin":"' + coinSymbol + '","side":"sell","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Alo","reduce_only":false}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+if flatLong
+    msg = '{"coin":"' + coinSymbol + '","side":"sell","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Alo","reduce_only":true}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+if flatShrt
+    msg = '{"coin":"' + coinSymbol + '","side":"buy","notional_usd":' + str.tostring(notionalUsd, "#.##") + ',"price":' + str.tostring(close, "#.####") + ',"tif":"Alo","reduce_only":true}'
+    alert(msg, alert.freq_once_per_bar_close)
+
+alertcondition(buySig,  "VWAP Z Long",  "Price crossed back above lower VWAP z-score band")
+alertcondition(sellSig, "VWAP Z Short", "Price crossed back below upper VWAP z-score band")
