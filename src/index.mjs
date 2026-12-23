@@ -400,7 +400,10 @@ export default {
     }
     if (mainWallet) {
       const agents = await hlInfo(HL_API_BASE[network], { type: "extraAgents", user: mainWallet });
-      const registered = Array.isArray(agents) && agents.some((a) => String(a.address || "").toLowerCase() === agentAddr);
+      const registered = Array.isArray(agents) && agents.some((a) =>
+        String(a.address || "").toLowerCase() === agentAddr &&
+        (!a.validUntil || Number(a.validUntil) > Date.now())
+      );
       if (!registered) {
         return jsonResp({ ok: false, guard: "AGENT_NOT_IN_EXTRA_AGENTS", agentAddr }, 403);
       }
