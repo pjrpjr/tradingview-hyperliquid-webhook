@@ -1,4 +1,4 @@
-// @version=6
+//@version=6
 indicator("Holiday Gap Range & ATR Guard", overlay=true)
 
 // Pure educational session-gap and volatility range tracker.
